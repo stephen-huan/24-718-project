@@ -90,7 +90,7 @@ def plot_contour(
         extend = "max" if f.max() > hi else "neither"
 
     levels = 16  # TODO
-    cf = ax.contourf(X, Y, f, levels=levels, cmap=cmap, extend=extend, **kw)
+    cf = ax.contourf(X, Y, f.T, levels=levels, cmap=cmap, extend=extend, **kw)
     fig.colorbar(cf, ax=ax, shrink=0.9).set_label(label)
     finish(ax, X[0, :], Y[:, 0], title)
     return fig, ax
@@ -120,9 +120,9 @@ def plot_vectors(
     q = ax.quiver(
         X[sl],
         Y[sl],
-        uu[sl],
-        vv[sl],
-        sp[sl],
+        uu[sl].T,
+        vv[sl].T,
+        sp[sl].T,
         cmap=cmap,
         clim=(0, clip),
         scale=26 if unit else 15 * clip,
@@ -154,12 +154,12 @@ def plot_streamlines(
     strm = ax.streamplot(
         x,
         y,
-        u,
-        v,
+        u.T,
+        v.T,
         density=density,
-        color=sp,
+        color=sp.T,
         cmap=cmap,
-        linewidth=lw,
+        linewidth=lw.T,
         arrowsize=1.0,
         norm=plt.Normalize(0, clip),
     )
@@ -168,17 +168,17 @@ def plot_streamlines(
     return fig, ax
 
 
-def plot_all(shortname, x, y, u, v, w):
+def plot_all(shortname, x, y, u, v):
     figures = Path("figures")
     figures.mkdir(exist_ok=True, parents=True)
 
     X, Y = np.meshgrid(x, y)
     speed = np.hypot(u, v)
     clip = np.max(speed)
-    # du_dy, _ = np.gradient(u, y, x)
-    # _, dv_dx = np.gradient(v, y, x)
-    # vorticity = dv_dx - du_dy
-    vorticity = w
+    _, du_dy = np.gradient(u, x, y)
+    dv_dx, _ = np.gradient(v, x, y)
+    vorticity = dv_dx - du_dy
+    # vorticity = w
 
     SPEED_LABEL = r"$|\mathbf{u}|$  [m s$^{-1}$]"
 

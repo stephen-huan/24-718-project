@@ -1,6 +1,7 @@
 import numpy as np
 
 import plots
+import methods
 
 if __name__ == "__main__":
     # used to be 1.5, convenience
@@ -28,7 +29,8 @@ if __name__ == "__main__":
 
     dx = dy = 10e-6  # m
     t_max = 56 * 60  # s
-    dt = 1e-3  # s
+    # dt = 1e-3  # s
+    dt = 2e-1  # s
 
     U_injs = [5.3e-6, 26.5e-6, 53.1e-6]  # m / s
     t_injs = [60, 12, 6]  # s
@@ -87,6 +89,18 @@ if __name__ == "__main__":
 
     plots.initial("cfd", x, y, C, Ln)
 
+    exit()
+
     for U_inj, t_inj in zip(U_injs, t_injs):
+        u_t, v_t, p_t, t_t = methods.navier_stokes(rho, mu, x, y, t)
+
+        u0 = np.zeros((Nx + 1, Ny + 1))
+        v0 = np.zeros((Nx + 1, Ny + 1))
+        p0 = np.zeros((Nx + 1, Ny + 1))
+
+        plots.plot_all("flow_0", x, y, u0, v0)
+
+        for u, v, p, s in zip(u_t, v_t, p_t, t_t):
+            plots.plot_all(f"flow_{s}", x, y, u, v)
 
         exit()
