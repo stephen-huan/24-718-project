@@ -1,7 +1,7 @@
 import numpy as np
 
-import plots
 import methods
+import plots
 
 if __name__ == "__main__":
     # used to be 1.5, convenience
@@ -21,6 +21,7 @@ if __name__ == "__main__":
 
     rho = 1003.474  # kg / m^3
     mu = 1.090e-3  # Pas
+    mu = 1.090e-8  # Pas
     D_N = 2.77e-10  # m^2 / s
     D_S = 2.67e-11  # m^2 / s
     k_S = 6.235e-14  # m^2
@@ -30,7 +31,8 @@ if __name__ == "__main__":
     dx = dy = 10e-6  # m
     t_max = 56 * 60  # s
     # dt = 1e-3  # s
-    dt = 2e-1  # s
+    dt = 2e-5  # s
+    dt = 2e-2  # s
 
     U_injs = [5.3e-6, 26.5e-6, 53.1e-6]  # m / s
     t_injs = [60, 12, 6]  # s
@@ -41,6 +43,8 @@ if __name__ == "__main__":
     Nx = x.size - 1
     Ny = y.size - 1
     num_timesteps = t.size - 1
+    # print(num_timesteps)
+    # exit()
 
     uo = np.zeros((Nx + 1, Ny + 1))
     vo = np.zeros((Nx + 1, Ny + 1))
@@ -81,6 +85,20 @@ if __name__ == "__main__":
 
     C[needle_wall] = C0 / 2  # TODO
 
+    # lumen
+    needle_lumen = np.zeros((Nx + 1, Ny + 1), dtype=np.bool_)
+
+    needle_lumen[tip_l, :tip_y] = True
+    needle_lumen[tip_r - 1, :tip_y] = True
+
+    C[needle_lumen] = C0 / 2
+
+    lumen_top = np.zeros((Nx + 1, Ny + 1), dtype=np.bool_)
+
+    lumen_top[tip_l:tip_r, 0] = True
+
+    C[lumen_top] = C0
+
     # capillary boundary
     capillary = np.zeros(Nx + 1, dtype=np.bool_)
     capillary[round(Cap_l / dx) : round(Cap_r / dx) + 1] = True
@@ -89,18 +107,21 @@ if __name__ == "__main__":
 
     plots.initial("cfd", x, y, C, Ln)
 
-    exit()
-
     for U_inj, t_inj in zip(U_injs, t_injs):
-        u_t, v_t, p_t, t_t = methods.navier_stokes(rho, mu, x, y, t)
-
         u0 = np.zeros((Nx + 1, Ny + 1))
         v0 = np.zeros((Nx + 1, Ny + 1))
+        v0[tip_l:tip_r, 0] = U_inj
         p0 = np.zeros((Nx + 1, Ny + 1))
 
-        plots.plot_all("flow_0", x, y, u0, v0)
+        plots.plot_all("flow_0", x, y, u0, v0, Ln)
+
+        # exit()
+
+        u_t, v_t, p_t, t_t = methods.navier_stokes(
+            tip_l, tip_r, tip_y, U_inj, t_inj, rho, mu, x, y, t
+        )
 
         for u, v, p, s in zip(u_t, v_t, p_t, t_t):
-            plots.plot_all(f"flow_{s}", x, y, u, v)
+            plots.plot_all(f"flow_{U_inj}_{s}", x, y, u, v, Ln)
 
-        exit()
+        # exit()

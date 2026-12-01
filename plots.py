@@ -56,11 +56,12 @@ def _axes(ax, figsize=(5.0, 4.2)):
 
 def finish(ax, x, y, title=None):
     """The house style: equal aspect, tight limits, labelled axes."""
-    ax.set_aspect("equal")
+    # ax.set_aspect("equal")
     ax.set_xlim(x[0], x[-1])
     ax.set_ylim(y[0], y[-1])
     ax.set_xlabel(r"$x$  [m]")
     ax.set_ylabel(r"$y$  [m]")
+    ax.yaxis.set_inverted(True)
     if title:
         ax.set_title(title)
 
@@ -168,9 +169,11 @@ def plot_streamlines(
     return fig, ax
 
 
-def plot_all(shortname, x, y, u, v):
+def plot_all(shortname, x, y, u, v, Ln):
     figures = Path("figures")
     figures.mkdir(exist_ok=True, parents=True)
+
+    x, y = (x - np.median(x)) * 1e6, (y - Ln) * 1e6,
 
     X, Y = np.meshgrid(x, y)
     speed = np.hypot(u, v)

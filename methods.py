@@ -4,12 +4,11 @@ from numba import jit
 
 @jit
 def navier_stokes(
-    # u_bc_h,
-    # u_bc_v,
-    # v_bc_h,
-    # v_bc_v,
-    u0,
-    v0,
+    tip_l,
+    tip_r,
+    tip_y,
+    U_inj,
+    t_inj,
     rho,
     mu,
     x,
@@ -33,13 +32,10 @@ def navier_stokes(
     p = np.zeros((Nx + 1, Ny + 1))
     u_div = np.zeros((Nx + 1, Ny + 1))
 
-    # u[:, 0] = u_bc_v[:, 0]
-    # u[:, -1] = u_bc_v[:, 1]
-    # u[0, 1:Nx] = u_bc_h[1:Nx, 0]
-    # u[-1, 1:Nx] = u_bc_h[1:Nx, 1]
+    v[tip_l:tip_r, 0] = U_inj
 
     for n in range(num_timesteps):
-        # print(n)
+        print(n)
         u_star = np.copy(u)
         v_star = np.copy(v)
 
@@ -47,8 +43,8 @@ def navier_stokes(
             for j in range(1, Ny):
                 CFLx = u[i, j] * dt / dx
                 CFLy = v[i, j] * dt / dy
-                betax = mu * dt / dx**2
-                betay = mu * dt / dy**2
+                betax = (mu / rho) * dt / dx**2
+                betay = (mu / rho) * dt / dy**2
 
                 u_star[i, j] = u[i, j]
                 # advection
@@ -96,10 +92,21 @@ def navier_stokes(
 
                 u_div[i, j] = du_dx / dx + dv_dy / dy
 
-        p = sor(x, y, rho * u_div / dt, u, v, omega=1, tol=1e-5)
+        if t[n] <= t_inj:
+            v_star[tip_l:tip_r, 0] = U_inj
 
-        u = u_star + dt * p / rho
-        v = v_star + dt * p / rho
+        u_star[tip_l - 0, :tip_y] = 0
+        u_star[tip_r - 1, :tip_y] = 0
+        v_star[tip_l - 0, :tip_y] = 0
+        v_star[tip_r - 1, :tip_y] = 0
+
+        u = u_star
+        v = v_star
+
+        # p = sor(x, y, rho * u_div / dt, p, omega=1.5, tol=2e-5)
+        #
+        # u = u_star + dt * p / rho
+        # v = v_star + dt * p / rho
 
         if n == num_timesteps - 1:
             u_t.append(u)
@@ -116,21 +123,18 @@ def sor(
     x,
     y,
     f,
-    u,
-    v,
+    p,
     # *,
     omega: float = 1,
-    tol: float = 1e-5
+    tol: float = 1e-5,
 ):
     dx = x[1]
     dy = y[1]
     Nx = x.size - 1
     Ny = y.size - 1
-    beta2 = np.square(x[1] / y[1])
-    T = np.zeros((x.size, y.size))
-    # if BC == 2:
-    #     T = StreamFunctionBC(u, v, T, dx, dy)
-    Ts = [np.copy(T)]
+    beta2 = np.square(dx / dy)
+    # T = np.zeros((x.size, y.size))
+    T = np.copy(p)
     T_old = T + tol + 1
     while np.max(np.abs(T - T_old)) > tol:
         T_old = np.copy(T)
@@ -141,14 +145,10 @@ def sor(
                     + T[i + 1, j]
                     + beta2 * T[i, j - 1]
                     + beta2 * T[i, j + 1]
-                    - x[1] * y[1] * f[i, j]
+                    - dx * dy * f[i, j]
                 ) / (2 + 2 * beta2)
-        # if BC == 2:
-        #     T = StreamFunctionBC(u, v, T, dx, dy)
-        # else:
-        #     T[:, 0] = 0
-        #     T[:, -1] = 0
-        #     T[0, :] = 0
-        #     T[-1, :] = 0
-        Ts.append(np.copy(T))
-    return Ts[-1]
+        T[:, 0] = 0
+        T[:, -1] = 0
+        T[0, :] = 0
+        T[-1, :] = 0
+    return T
