@@ -100,13 +100,10 @@ def navier_stokes(
         v_star[tip_l - 0, :tip_y] = 0
         v_star[tip_r - 1, :tip_y] = 0
 
-        u = u_star
-        v = v_star
+        p = sor(x, y, rho * u_div / dt, p, omega=1.5, tol=2e-5)
 
-        # p = sor(x, y, rho * u_div / dt, p, omega=1.5, tol=2e-5)
-        #
-        # u = u_star + dt * p / rho
-        # v = v_star + dt * p / rho
+        u = u_star + dt * p / rho
+        v = v_star + dt * p / rho
 
         if n == num_timesteps - 1:
             u_t.append(u)
