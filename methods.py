@@ -168,8 +168,8 @@ def navier_stokes(
         if n % 1_000 == 0:
             print(t[n], v_star[:, -2])
 
-        u = u_star + dt * p / rho
-        v = v_star + dt * p / rho
+        u = u_star - dt * p / rho
+        v = v_star - dt * p / rho
 
         u[:] = 0
 
