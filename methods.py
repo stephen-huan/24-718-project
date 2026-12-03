@@ -145,14 +145,14 @@ def navier_stokes(
                 # )
 
                 dustar_dx = (
-                    f(u_star[i, j]) - f(u_star[i - 1, j])
+                    u_star[i, j] - u_star[i - 1, j]
                     if u_star[i, j] >= 0
-                    else f(u_star[i + 1, j]) - f(u_star[i, j])
+                    else u_star[i + 1, j] - u_star[i, j]
                 )
                 dvstar_dy = (
-                    f(v_star[i, j]) - f(v_star[i, j - 1])
+                    v_star[i, j] - v_star[i, j - 1]
                     if v_star[i, j] >= 0
-                    else f(v_star[i, j + 1]) - f(v_star[i, j])
+                    else v_star[i, j + 1] - v_star[i, j]
                 )
                 ustar_div[i, j] = dustar_dx / dx + dvstar_dy / dy
 
