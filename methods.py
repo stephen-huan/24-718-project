@@ -40,6 +40,7 @@ def navier_stokes(
     betay = (mu / rho) * dt / dy**2
 
     for n in range(num_timesteps):
+        # print(n)
         u_star = np.zeros_like(u)
         v_star = np.zeros_like(v)
         v0 = U_inj if t[n] <= t_inj else 0
@@ -144,17 +145,22 @@ def navier_stokes(
                 #     v[i, j + 1] - 2 * v[i, j] + v[i, j - 1]
                 # )
 
-                dustar_dx = (
-                    u_star[i, j] - u_star[i - 1, j]
-                    if u_star[i, j] >= 0
-                    else u_star[i + 1, j] - u_star[i, j]
-                )
-                dvstar_dy = (
-                    v_star[i, j] - v_star[i, j - 1]
-                    if v_star[i, j] >= 0
-                    else v_star[i, j + 1] - v_star[i, j]
-                )
-                ustar_div[i, j] = dustar_dx / dx + dvstar_dy / dy
+                # dustar_dx = (
+                #     u_star[i, j] - u_star[i - 1, j]
+                #     if u_star[i, j] >= 0
+                #     else u_star[i + 1, j] - u_star[i, j]
+                # ) / dx
+                # dvstar_dy = (
+                #     v_star[i, j] - v_star[i, j - 1]
+                #     if v_star[i, j] >= 0
+                #     else v_star[i, j + 1] - v_star[i, j]
+                # ) / dy
+                # dustar_dx = (u_star[i + 1, j] - u_star[i - 1, j]) / (2 * dx)
+                # dvstar_dy = (v_star[i, j + 1] - v_star[i, j - 1]) / (2 * dy)
+                # see below comment for why backwards divergence
+                dustar_dx = (u_star[i, j] - u_star[i - 1, j]) / dx
+                dvstar_dy = (v_star[i, j] - v_star[i, j - 1]) / dy
+                ustar_div[i, j] = dustar_dx + dvstar_dy
 
         u_star[:, 0] = 0
         v_star[:, 0] = v0
@@ -163,13 +169,44 @@ def navier_stokes(
         v_star[+0, 1:] = 0
         v_star[-1, 1:] = 0
 
-        p = sor(x, y, rho * ustar_div / dt, p, omega=1.5, tol=2e-5)
+        rhs = rho * ustar_div / dt
+        p = sor(x, y, rhs, p, omega=1.8, tol=1e-7)
+
+        # p_laplacian = np.zeros_like(p)
+        # for i in range(1, Nx):
+        #     for j in range(1, Ny):
+        #         p_laplacian[i, j] += (
+        #             p[i + 1, j] - 2 * p[i, j] + p[i - 1, j]
+        #         ) / (dx**2)
+        #         p_laplacian[i, j] += (
+        #             p[i, j + 1] - 2 * p[i, j] + p[i, j - 1]
+        #         ) / (dy**2)
+        # print(np.max(np.abs(p_laplacian[+1:-1, +1:-1] - rhs[+1:-1, +1:-1])))
+
+        # dp_dx, dp_dy = np.gradient(p, x, y)
+        dp_dx = np.zeros_like(u)
+        dp_dy = np.zeros_like(v)
+        # centered difference is backwards difference on forwards
+        # so discrete Laplacian is backwards divergence on forward gradient
+        for i in range(Nx):
+            for j in range(Ny):
+                dp_dx[i, j] = (p[i + 1, j] - p[i, j]) / dx
+                dp_dy[i, j] = (p[i, j + 1] - p[i, j]) / dy
+
+        u = u_star - dt * dp_dx / rho
+        v = v_star - dt * dp_dy / rho
 
         if n % 1_000 == 0:
-            print(t[n], v_star[:, -2])
+            print(t[n], v[:, 1], v[:, -2])
 
-        u = u_star - dt * p / rho
-        v = v_star - dt * p / rho
+        # u_div = np.zeros_like(ustar_div)
+        # for i in range(1, Nx):
+        #     for j in range(1, Ny):
+        #         # see above comment for why backwards divergence
+        #         du_dx = (u[i, j] - u[i - 1, j]) / dx
+        #         dv_dy = (v[i, j] - v[i, j - 1]) / dy
+        #         u_div[i, j] = du_dx + dv_dy
+        # print(n, np.max(np.abs(u_div)))
 
         u[:] = 0
 
@@ -204,6 +241,7 @@ def sor(
     # T = np.zeros((x.size, y.size))
     T = np.copy(p)
     T_old = T + tol + 1
+    count = 0
     while np.max(np.abs(T - T_old)) > tol:
         T_old = np.copy(T)
         for i in range(1, Nx):
@@ -219,6 +257,8 @@ def sor(
         T[:, -1] = 0
         T[0, :] = T[1, :]
         T[-1, :] = T[-2, :]
+        count += 1
+    # print(count)
     return T
 
 

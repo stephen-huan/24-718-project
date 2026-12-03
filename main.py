@@ -30,7 +30,7 @@ if __name__ == "__main__":
     t_max = 5 * 60  # s
     # dt = 1e-3  # s
     dt = 2e-5  # s
-    dt = 2e-2  # s
+    dt = 5e-3  # s
 
     U_injs = [5.3e-6, 26.5e-6, 53.1e-6]  # m / s
     t_injs = [60, 12, 6]  # s
